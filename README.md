@@ -245,6 +245,15 @@ the successCallback function takes two parameters in the following order
 - the context of type BuildContext
 ```
 
+### Before you deliver an order
+
+A success callback in the app is not a proof of payment. Send the `transactionId` to your server, verify it there with the kkiapay API, and check that:
+
+1. `status` is `SUCCESS`;
+2. `amount` covers the amount of the order;
+3. `state` (the `data` given to the widget) refers to this very order;
+4. the `transactionId` has never been used for another order.
+
 ### Issues and feedback
 
 Please file [issues](https://github.com/kkiapay/kkiapay-flutter-sdk/issues/new)
