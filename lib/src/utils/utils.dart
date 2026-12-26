@@ -36,14 +36,13 @@ class Utils {
 
 
   static Future<void> launchWave(String url) async {
-    try{
-      final Uri _uri = Uri.parse(url);
-      await launchUrl(_uri);
-    }catch(e){
-      final Uri _uri = Uri.parse(WaveStoreRedirectURI);
-      if(await launchUrl(_uri)){
-        throw 'Could not launch $WaveStoreRedirectURI';
-      }
+    try {
+      if (await launchUrl(Uri.parse(url))) return;
+    } catch (_) {
+      // Wave is not installed: open its store page below.
+    }
+    if (!await launchUrl(Uri.parse(WaveStoreRedirectURI))) {
+      throw 'Could not launch $WaveStoreRedirectURI';
     }
   }
 

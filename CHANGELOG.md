@@ -1,3 +1,8 @@
+## 1.3.5
+
+- Payment result handling, logging and Wave redirection improvements
+- Remove duplicated files
+
 ## 1.3.4
 
 - Update dependencies

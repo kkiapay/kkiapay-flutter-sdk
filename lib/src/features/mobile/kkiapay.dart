@@ -142,7 +142,7 @@ class _KKiaPayState extends State<KKiaPay> {
 
     // #docregion platform_features
     if (controller.platform is AndroidWebViewController) {
-      AndroidWebViewController.enableDebugging(true);
+      AndroidWebViewController.enableDebugging(kDebugMode);
       (controller.platform as AndroidWebViewController)
           .setMediaPlaybackRequiresUserGesture(false);
     }
@@ -159,19 +159,16 @@ class _KKiaPayState extends State<KKiaPay> {
           ..setNavigationDelegate(
             NavigationDelegate(
               onProgress: (int progress) {
-                debugPrint('WebView is loading (progress : $progress%)');
                 viewModel.setProgression(progress / 100);
               },
               onPageStarted: (String url) {
-                debugPrint('Page started loading: $url');
                 viewModel.loadingStart();
               },
               onPageFinished: (String url) {
-                debugPrint('Page finished loading: $url');
                 viewModel.loadingFinish();
               },
               onWebResourceError: (WebResourceError error) {
-                debugPrint('''
+                if (kDebugMode) debugPrint('''
             Page resource error:
             code: ${error.errorCode}
             description: ${error.description}
@@ -185,11 +182,16 @@ class _KKiaPayState extends State<KKiaPay> {
             ),
           )
           ..addJavaScriptChannel('SDK_CHANNEL', onMessageReceived: (message) {
-            if (kDebugMode) {
-              debugPrint(const JsonDecoder().convert(message.message));
+            if (kDebugMode) debugPrint(message.message);
+
+            final Map<String, dynamic> event;
+            try {
+              event = jsonDecode(message.message) as Map<String, dynamic>;
+            } catch (_) {
+              return; // not a message of the widget
             }
 
-            switch (const JsonDecoder().convert(message.message)["name"]) {
+            switch (event["name"]) {
               case CLOSE_WIDGET:
                 if (viewModel.lastEvent != PAYMENT_SUCCESS) {
                   widget.callback({
@@ -222,25 +224,13 @@ class _KKiaPayState extends State<KKiaPay> {
                 viewModel.setLastEvent(PAYMENT_SUCCESS);
                 widget.callback({
                   'requestData': viewModel.data,
-                  'transactionId': const JsonDecoder()
-                      .convert(message.message)["data"]["transactionId"],
+                  'transactionId': event["data"]["transactionId"],
                   'status': CallbackStatus.PAYMENT_SUCCESS.name
                 }, context);
                 break;
 
-              /** case PAYMENT_FAILED:
-                widget.callback({
-                  'requestData': null,
-                  'transactionId': const JsonDecoder()
-                      .convert(message.message)["data"]["transactionId"],
-                  'status': CallbackStatus.PAYMENT_FAILED.name
-                }, context);
-                break; */
-
               case WAVE_LINK:
-                Utils.launchWave(
-                  const JsonDecoder().convert(message.message)["data"],
-                );
+                Utils.launchWave(event["data"]);
                 break;
 
               default:
